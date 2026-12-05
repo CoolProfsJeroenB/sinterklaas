@@ -1,0 +1,25 @@
+{
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/toren.html",
+      "destination": "/brief-1",
+      "permanent": false
+    },
+    {
+      "source": "/tweeling.html",
+      "destination": "/brief-2",
+      "permanent": false
+    },
+    {
+      "source": "/toren",
+      "destination": "/brief-1",
+      "permanent": false
+    },
+    {
+      "source": "/tweeling",
+      "destination": "/brief-2",
+      "permanent": false
+    }
+  ]
+}
