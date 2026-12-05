@@ -66,14 +66,24 @@
 
   /* ---------- build page ---------- */
   var stage = $('#stage');
-  var env = el('div', 'wiggle'); env.id = 'env';
-  env.innerHTML = '<div class="back"></div><div class="paper"></div><div class="front"></div><div class="addr">Aan de gelukkige vinder</div>' +
-    '<div class="flap"><i></i><b></b></div><div id="seal">' + sealSVG('s', true) + '</div><div id="tap">Tik om te openen</div>';
-  stage.appendChild(env);
+  var EMB = '<svg class="emb" viewBox="0 0 60 70"><path d="M30 3 C15 15 9 32 11 58 L49 58 C51 32 45 15 30 3Z" fill="#d4a63c" stroke="#f3d58a" stroke-width="1.5"/>' +
+    '<path d="M30 8 C18 18 14 33 15 55 L45 55 C46 33 42 18 30 8Z" fill="#9c1520"/><path d="M28 19h4v26h-4zM20 28h20v4H20z" fill="#e9c56a"/>' +
+    '<rect x="8" y="57" width="44" height="9" rx="2" fill="#d4a63c" stroke="#f3d58a" stroke-width="1"/></svg>';
+  var bookwrap = el('div'); bookwrap.id = 'bookwrap';
+  var leaves = ''; for (var i = 0; i < 6; i++) leaves += '<div class="leaf" style="--z:' + (i * .3) + 'px"></div>';
+  bookwrap.innerHTML = '<div id="holder" class="wiggle"><div id="book">' +
+    '<div class="backc"></div>' +
+    '<div class="block"><div class="pg"><div class="t">Een raadsel<br>van de Sint</div><div class="ln" style="width:80%"></div><div class="ln" style="width:70%"></div><div class="ln" style="width:76%"></div><div class="ln" style="width:62%"></div><div class="ln" style="width:72%;margin-top:20px"></div><div class="ln" style="width:66%"></div></div><div class="gutter"></div></div>' +
+    leaves +
+    '<div class="cover"><div class="f">' + EMB + '<div class="ttl">Het Grote<br>Boek</div><div class="crn a"></div><div class="crn b"></div></div><div class="in"></div></div>' +
+    '<div id="clasp"><div class="strap"></div><div id="seal">' + sealSVG('s', true) + '</div></div>' +
+    '</div></div><div id="tap">Tik om te openen</div>';
+  document.body.appendChild(bookwrap);
+  var book = bookwrap.querySelector('#book');
 
   var scroll = el('div'); scroll.id = 'scroll';
   var orn = '<svg class="orn" viewBox="0 0 60 16"><path d="M2 8h20M38 8h20" stroke="#b8862c" stroke-width="1.4"/><path d="M30 1l2.2 4.6 5 .7-3.6 3.5.9 5L30 12.4 25.5 14.8l.9-5-3.6-3.5 5-.7z" fill="#c9952f"/></svg>';
-  scroll.innerHTML = '<div class="rod t"></div><div class="sheet">' + orn + '<h1>Een raadsel van de Sint</h1><p class="sub">lees goed, en dobbel slim&hellip;</p><div id="poem"></div><div id="sig"></div><div id="stamp">' + sealSVG('t', false) + '</div></div><div class="rod b"></div><div id="quill">' + QUILL + '</div>';
+  scroll.innerHTML = '<div class="sheet">' + orn + '<h1>Een raadsel van de Sint</h1><p class="sub">lees goed, en dobbel slim&hellip;</p><div id="poem"></div><div id="sig"></div><div id="stamp">' + sealSVG('t', false) + '</div></div><div id="quill">' + QUILL + '</div>';
   stage.appendChild(scroll);
 
   var ctl = el('div'); ctl.id = 'ctl';
@@ -150,33 +160,46 @@
   }
 
   async function open() {
-    env.removeEventListener('click', open);
-    env.classList.remove('wiggle');
-    $('#tap').style.opacity = 0;
-    // break the seal
+    book.removeEventListener('click', open);
+    $('#holder').classList.remove('wiggle');
+    $('#tap').classList.add('hide');
+    // 1. the seal breaks and the clasp springs open
     Array.from(document.querySelectorAll('#seal .shard')).forEach(function (g) {
-      var a = +g.dataset.a, d = 60 + Math.random() * 50;
-      g.style.transform = 'translate(' + Math.cos(a) * d + 'px,' + (Math.sin(a) * d + 90) + 'px) rotate(' + (Math.random() * 240 - 120) + 'deg)';
+      var a = +g.dataset.a, d = 50 + Math.random() * 45;
+      g.style.transform = 'translate(' + Math.cos(a) * d + 'px,' + (Math.sin(a) * d + 80) + 'px) rotate(' + (Math.random() * 240 - 120) + 'deg)';
       g.style.opacity = 0;
     });
-    await wait(300); env.classList.add('open');
-    await wait(480); env.classList.add('flapback');
-    await wait(1300); env.classList.add('gone');
-    await wait(650);
-    env.style.display = 'none'; stage.classList.add('reading'); scroll.classList.add('show');
+    await wait(380); $('#clasp').classList.add('off');
+    await wait(500);
+    // 2. the cover swings open while the book slides so the spine ends up centred
+    var W = book.offsetWidth, sc = Math.min(1, (innerWidth * .96) / (2 * W + 20));
+    book.style.transform = 'translateX(' + (W / 2) + 'px) scale(' + sc + ')';
+    book.classList.add('open');
+    await wait(1000);
+    // 3. the pages riffle past
+    var lv = Array.from(book.querySelectorAll('.leaf')).reverse();
+    for (var i = 0; i < lv.length; i++) { lv[i].classList.add('flip'); await wait(115 + i * 25); }
+    await wait(900);
+    // 4. zoom into the right-hand page and hand over to the full-size page
+    stage.classList.add('reading'); scroll.classList.add('show');
     window.scrollTo(0, 0); fit();
-    var h = scroll.querySelector('.sheet').offsetHeight;
-    var t = scroll.querySelector('.rod.t'), b = scroll.querySelector('.rod.b');
-    t.style.transition = b.style.transition = 'none';
-    t.style.transform = 'translateY(' + h / 2 + 'px)'; b.style.transform = 'translateY(' + -h / 2 + 'px)';
-    await wait(60);
-    t.style.transition = b.style.transition = '';
-    scroll.classList.add('unrolled'); t.style.transform = b.style.transform = 'translateY(0)';
-    await wait(1500);
-    scroll.classList.add('on-title');
+    // map the book's right-hand page exactly onto the full-size page
+    var from = book.querySelector('.block').getBoundingClientRect();
+    var to = scroll.querySelector('.sheet').getBoundingClientRect();
+    var k = to.width / from.width;
+    bookwrap.style.transition = 'transform 1.5s cubic-bezier(.55,0,.2,1), opacity .7s ease';
+    bookwrap.style.transformOrigin = from.left + 'px ' + from.top + 'px';
+    bookwrap.style.transform = 'translate(' + (to.left - from.left) + 'px,' + (to.top - from.top) + 'px) scale(' + k + ')';
+    await wait(1250);
+    scroll.classList.add('unrolled', 'on-title');
+    await wait(250);
+    bookwrap.classList.add('fade');
+    await wait(800);
+    bookwrap.style.display = 'none';
+    await wait(700);
     $('#skip').classList.add('vis');
-    await wait(1400);
     quill.classList.add('vis');
+    await wait(400);
     await write(chars);
     if (!skipping) { await wait(500); await write(sigChars); }
     finale();
@@ -188,9 +211,9 @@
 
   particles();
   if (reduce) {
-    env.style.display = 'none'; stage.classList.add('reading'); scroll.classList.add('show', 'unrolled', 'on-title'); fit(); revealAll();
+    bookwrap.style.display = 'none'; stage.classList.add('reading'); scroll.classList.add('show', 'unrolled', 'on-title'); fit(); revealAll();
     $('#stamp').classList.add('down'); done = true;
   } else {
-    env.addEventListener('click', open);
+    book.addEventListener('click', open);
   }
 })();
